@@ -1,0 +1,31 @@
+{
+  "embedder_backend": "hashing-ngram-offline",
+  "entry_points": [
+    {
+      "text": "Suppose that <molar_amount> <gas_name> is confined to <volume> at <temperature>. Predict the pressure exerted by the gas from the <gas_model>.",
+      "payload": "scibench_ideal_gas_001"
+    },
+    {
+      "text": "Suppose that 10.0 mol C2H6(g) is confined to 4.860 dm^3 at 27 C. Predict the pressure exerted by the ethane from the perfect gas.",
+      "payload": "scibench_ideal_gas_001"
+    },
+    {
+      "text": "Calculate the pressure exerted by a gas using PV = nRT, rearranged to P = nRT/V",
+      "payload": "scibench_ideal_gas_001"
+    }
+  ],
+  "functions": [
+    {
+      "text": "Convert a temperature value from Celsius or Kelvin to Kelvin given a temperature string with unit",
+      "payload": "convert_temperature"
+    },
+    {
+      "text": "Convert a pressure value from kPa to multiple common units including MPa, bar, and atm",
+      "payload": "convert_pressure"
+    },
+    {
+      "text": "Calculate the pressure exerted by a gas using PV = nRT, rearranged to P = nRT/V",
+      "payload": "compute_ideal_gas_pressure"
+    }
+  ]
+}

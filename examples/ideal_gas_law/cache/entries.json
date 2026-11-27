@@ -1,0 +1,91 @@
+{
+  "similarity_threshold": 0.28,
+  "entries": {
+    "scibench_ideal_gas_001": {
+      "entry_id": "scibench_ideal_gas_001",
+      "problem_class": "ideal_gas_law_pressure",
+      "query_template": "Suppose that <molar_amount> <gas_name> is confined to <volume> at <temperature>. Predict the pressure exerted by the gas from the <gas_model>.",
+      "original_query": "Suppose that 10.0 mol C2H6(g) is confined to 4.860 dm^3 at 27 C. Predict the pressure exerted by the ethane from the perfect gas.",
+      "root_description": "Calculate the pressure exerted by a gas using PV = nRT, rearranged to P = nRT/V",
+      "root_function_name": "compute_ideal_gas_pressure",
+      "parameters": [
+        {
+          "name": "molar_amount",
+          "description": "the molar amount of gas with unit",
+          "d_type": "str",
+          "format_example": "10.0 mol",
+          "validity_range": "> 0 mol"
+        },
+        {
+          "name": "volume",
+          "description": "the volume of the container with unit",
+          "d_type": "str",
+          "format_example": "4.860 dm^3",
+          "validity_range": "> 0 dm^3"
+        },
+        {
+          "name": "temperature",
+          "description": "the temperature with unit",
+          "d_type": "str",
+          "format_example": "27 C",
+          "validity_range": "> 0 K"
+        },
+        {
+          "name": "gas_name",
+          "description": "the common name of the gas",
+          "d_type": "str",
+          "format_example": "ethane",
+          "validity_range": "non-empty gas identifier"
+        },
+        {
+          "name": "gas_model",
+          "description": "the gas model or assumption to use",
+          "d_type": "str",
+          "format_example": "perfect gas",
+          "validity_range": "perfect gas | ideal gas"
+        }
+      ],
+      "functions": {
+        "convert_temperature": {
+          "name": "convert_temperature",
+          "description": "Convert a temperature value from Celsius or Kelvin to Kelvin given a temperature string with unit",
+          "source_code": "def semantic_function(ctx):\n    \"\"\"Convert a temperature value from Celsius or Kelvin to Kelvin.\"\"\"\n    temp_with_unit = load(ctx, \"the temperature value with unit\", d_type=str)\n    narrate(ctx, f\"Received temperature specification: {temp_with_unit}\")\n\n    temp_value = extract(ctx, temp_with_unit, \"the numeric temperature value\", d_type=float)\n    narrate(ctx, f\"Extracted numeric temperature value: {temp_value}\")\n\n    temp_unit = lm(\n        ctx,\n        f\"What is the temperature unit in '{temp_with_unit}'? Reply with exactly one of: C, K\",\n    )\n    temp_unit = temp_unit.strip().upper()\n    narrate(ctx, f\"Detected temperature unit: {temp_unit}\")\n\n    if \"C\" in temp_unit:\n        temp_kelvin = temp_value + 273.0\n        narrate(ctx, f\"{temp_value} C + 273 = {temp_kelvin} K\")\n    else:\n        temp_kelvin = temp_value\n        narrate(ctx, f\"Already in Kelvin: {temp_kelvin} K\")\n\n    return {\"the temperature in Kelvin\": temp_kelvin}",
+          "input_descriptions": [],
+          "output_descriptions": [],
+          "dependencies": [],
+          "is_root": false
+        },
+        "convert_pressure": {
+          "name": "convert_pressure",
+          "description": "Convert a pressure value from kPa to multiple common units including MPa, bar, and atm",
+          "source_code": "def semantic_function(ctx):\n    \"\"\"Convert a pressure value from kPa to multiple common units including MPa, bar, and atm.\"\"\"\n    pressure_kpa = load(ctx, \"the pressure value in kilopascals (kPa)\", d_type=float)\n    pressure_mpa = round(pressure_kpa / 1000.0, 4)\n    pressure_bar = round(pressure_kpa / 100.0, 2)\n    pressure_atm = round(pressure_kpa / 101.325, 2)\n\n    narrate(ctx, f\"{pressure_kpa:.2f} kPa / 1000 = {pressure_mpa:.2f} MPa\")\n    narrate(ctx, f\"{pressure_kpa:.2f} kPa / 100 = {pressure_bar:.2f} bar\")\n    narrate(ctx, f\"{pressure_kpa:.2f} kPa / 101.325 = {pressure_atm:.2f} atm\")\n\n    return {\n        \"the pressure in kPa\": round(pressure_kpa, 2),\n        \"the pressure in MPa\": round(pressure_mpa, 2),\n        \"the pressure in bar\": pressure_bar,\n        \"the pressure in atm\": pressure_atm,\n    }",
+          "input_descriptions": [],
+          "output_descriptions": [],
+          "dependencies": [],
+          "is_root": false
+        },
+        "compute_ideal_gas_pressure": {
+          "name": "compute_ideal_gas_pressure",
+          "description": "Calculate the pressure exerted by a gas using PV = nRT, rearranged to P = nRT/V",
+          "source_code": "def semantic_function(ctx):\n    \"\"\"Calculate the pressure exerted by a gas using PV = nRT, rearranged to P = nRT/V.\"\"\"\n    molar_amount_str = load(ctx, \"the molar amount of gas with unit\", d_type=str)\n    volume_str = load(ctx, \"the volume of the container with unit\", d_type=str)\n    temperature_str = load(ctx, \"the temperature with unit\", d_type=str)\n    gas_name = load(ctx, \"the common name of the gas\", d_type=str)\n    gas_model = load(ctx, \"the gas model or assumption to use\", d_type=str)\n\n    narrate(ctx, f\"Calculating pressure for {gas_name} using the {gas_model} law\")\n    narrate(ctx, f\"Given: n = {molar_amount_str}, V = {volume_str}, T = {temperature_str}\")\n\n    n = extract(ctx, molar_amount_str, \"the numeric molar amount\", d_type=float)\n    narrate(ctx, f\"Extracted amount of substance: n = {n} mol\")\n\n    volume_value = extract(ctx, volume_str, \"the numeric volume value\", d_type=float)\n    narrate(ctx, f\"Extracted volume: V = {volume_value} dm^3\")\n\n    narrate(ctx, \"Converting temperature...\")\n    temp_result = do(\n        ctx,\n        \"Convert a temperature value from Celsius or Kelvin to Kelvin given a temperature string with unit\",\n        payloads={\"the temperature value with unit\": temperature_str},\n    )\n    T = load(temp_result, \"the temperature in Kelvin\", d_type=float, ctx=ctx)\n    narrate(ctx, f\"Temperature in Kelvin: T = {T} K\")\n\n    R = 8.314\n    narrate(ctx, f\"Using R = {R} kPa*dm^3*mol^-1*K^-1\")\n    narrate(ctx, f\"P = nRT/V = {n} * {R} * {T} / {volume_value}\")\n\n    pressure_kpa = round(n * R * T / volume_value, 2)\n    narrate(ctx, f\"P = {pressure_kpa:.2f} kPa\")\n\n    narrate(ctx, \"Converting pressure to other units...\")\n    pressure_result = do(\n        ctx,\n        \"Convert a pressure value from kPa to multiple common units including MPa, bar, and atm\",\n        payloads={\"the pressure value in kilopascals (kPa)\": pressure_kpa},\n    )\n\n    pressure_mpa = load(pressure_result, \"the pressure in MPa\", d_type=float, ctx=ctx)\n    pressure_bar = load(pressure_result, \"the pressure in bar\", d_type=float, ctx=ctx)\n    pressure_atm = load(pressure_result, \"the pressure in atm\", d_type=float, ctx=ctx)\n    summary = (\n        f\"The pressure exerted by {n} mol of {gas_name} in {volume_value} dm^3 \"\n        f\"at {T} K is {pressure_mpa:.2f} MPa ({pressure_kpa:.2f} kPa)\"\n    )\n    narrate(\n        ctx,\n        f\"Final: {pressure_kpa:.2f} kPa = {pressure_mpa:.2f} MPa = \"\n        f\"{pressure_bar:.2f} bar = {pressure_atm:.2f} atm\",\n    )\n\n    return {\n        \"the calculated pressure in kPa\": pressure_kpa,\n        \"the calculated pressure in MPa\": pressure_mpa,\n        \"the calculated pressure in bar\": pressure_bar,\n        \"the calculated pressure in atm\": pressure_atm,\n        \"summary of the calculation\": summary,\n    }",
+          "input_descriptions": [],
+          "output_descriptions": [],
+          "dependencies": [
+            "convert_temperature",
+            "convert_pressure"
+          ],
+          "is_root": true
+        }
+      },
+      "expected_output": {
+        "kpa": 5132.1,
+        "mpa": 5.13,
+        "bar": 51.32,
+        "atm": 50.65
+      },
+      "source_model": "claude-sonnet-4-6",
+      "granularity": "medium",
+      "metadata": {}
+    }
+  }
+}
